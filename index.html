@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#ededf0" />
+    <script>
+      try {
+        const theme = localStorage.getItem('jobdeck:theme') === 'dark' ? 'dark' : 'light'
+        document.documentElement.dataset.theme = theme
+        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#161618' : '#ededf0'
+      } catch {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="./jobdeck.svg" />
+    <title>Jobdeck · Job openings</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

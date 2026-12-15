@@ -1,0 +1,48 @@
+.brand {
+  margin-right: auto;
+  gap: .34em;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+}
+.jobdeck-mark {
+  display: block;
+  width: 1.4em;
+  height: 1.4em;
+  overflow: visible;
+  color: var(--ink);
+}
+.sync .jobdeck-mark { width: 20px; height: 20px }
+.job-loader {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 18px;
+  padding: 56px 0 64px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 550;
+}
+.job-loader .jobdeck-mark { width: 54px; height: 54px }
+@media (max-width: 760px) {
+  .brand { font-size: 21px }
+}
+
+/* The cards slide along the same slant as the stem of the J. */
+@media (prefers-reduced-motion: no-preference) {
+  .jobdeck-mark.moving use {
+    animation: lift-card 1.2s cubic-bezier(.38,0,.22,1) infinite;
+  }
+  .jobdeck-mark.moving use:nth-child(2) { animation-delay: .12s }
+  .jobdeck-mark.moving use:nth-child(3) {
+    animation-delay: .24s;
+    --lift: translate(1px, -3.75px);
+  }
+  @keyframes lift-card {
+    0%, 46%, 100% { transform: translate(0,0) }
+    21% { transform: var(--lift, translate(2.4px,-9px)) }
+    36% { transform: translate(-.25px,1px) }
+  }
+}
