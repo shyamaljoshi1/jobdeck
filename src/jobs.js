@@ -1,5 +1,5 @@
 export const applicationStages = [
-  'Not Applied', 'Applied', 'Shortlisted', 'Interviewing', 'Offer Received', 'Rejected', 'Withdrawn',
+  'Not Applied', 'Applied', 'Shortlisted', 'Interviewing', 'Offer Received', 'Rejected', 'Withdrawn', 'Closed',
 ]
 
 export function sheetStatus(value) {

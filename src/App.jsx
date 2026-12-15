@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownWideNarrow, Bookmark, BriefcaseBusiness, ChevronDown, FileText, LayoutGrid, List, MapPin,
-  RefreshCw, Search, SearchX, X, CircleCheck, Layers, Moon, Sun } from 'lucide-react'
+  RefreshCw, Search, SearchX, X, CircleCheck, CircleOff, Layers, Moon, Sun } from 'lucide-react'
 import JobCard from './JobCard'
 import JobdeckMark from './JobdeckMark'
 import { fetchJobs } from './sheet'
@@ -93,7 +93,7 @@ function ThemeToggle() {
     catch { /* Keep the theme for the current page. */ }
   }
 
-  return <div className="theme-toggle" role="group" aria-label="Theme">
+  return <div className="theme-toggle" data-active={theme} role="group" aria-label="Theme">
     <button type="button" aria-label="Light theme" title="Light theme"
       aria-pressed={theme === 'light'} onClick={() => selectTheme('light')}>
       <Sun size={16}/><span>Light</span>
@@ -127,15 +127,18 @@ export default function App() {
   const [saved, setSaved] = useState(readSaved)
   const [savedOnly, setSavedOnly] = useState(false)
   const [tab, setTab] = useState('All jobs')
+  const [phase, setPhase] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const input = useRef(null)
   const update = changes => setFilters(old => ({ ...old, ...changes }))
+  const pulse = () => setPhase(current => current === 1 ? 2 : 1)
   const savedJobs = jobs.filter(job => saved.has(job.id))
   const pool = savedOnly ? savedJobs : jobs
   const filtered = filterJobs(pool, filters)
   const tabs = [
     ['All jobs', BriefcaseBusiness, filtered],
     ['With resume', FileText, filtered.filter(job => job.resume)],
+    ['Closed', CircleOff, filtered.filter(job => job.status === 'Closed')],
   ]
   const stages = [...new Set([...applicationStages, ...jobs.map(job => job.status), stage])]
   const matchingStage = filtered.filter(job => job.status === stage)
@@ -159,9 +162,17 @@ export default function App() {
   }, [notice])
 
   function changeView(next) {
+    if (next === view) return
     setView(next)
+    pulse()
     try { localStorage.setItem('jobdeck:view', next) }
     catch { /* Keep the selected view in memory when storage is unavailable. */ }
+  }
+
+  function selectTab(next) {
+    if (next === tab) return
+    setTab(next)
+    pulse()
   }
 
   function reset(only) {
@@ -169,6 +180,7 @@ export default function App() {
     setTab('All jobs')
     setStage('Applied')
     setSavedOnly(only)
+    pulse()
   }
 
   function toggleSaved(id) {
@@ -190,6 +202,12 @@ export default function App() {
     window.addEventListener('keydown', focusSearch)
     return () => window.removeEventListener('keydown', focusSearch)
   }, [])
+
+  function tabButton([name, Icon, items]) {
+    return <button key={name} aria-pressed={name === tab} onClick={() => selectTab(name)}>
+      <Icon size={17}/>{savedOnly && name === 'All jobs' ? 'All saved' : name}<span>{items.length}</span>
+    </button>
+  }
 
   return <>
     <header><div className="wrap top">
@@ -223,23 +241,21 @@ export default function App() {
           {filters.query ? <button aria-label="Clear search" onClick={() => {update({query:''}); input.current.focus()}}><X size={18}/></button> : <kbd>/</kbd>}
         </div>
         <Picker icon={MapPin} label="All locations" value={filters.city} options={unique(pool.flatMap(job => job.places))}
-          onChange={city => update({city})}/>
+          onChange={city => { update({city}); pulse() }}/>
         <Picker icon={Layers} label="All categories" value={filters.category} options={unique(pool.map(job => job.category))}
-          onChange={category => update({category})}/>
+          onChange={category => { update({category}); pulse() }}/>
       </section>
       <div className="toolbar">
         <div className="tabs">
-          {tabs.map(([name, Icon, items]) => <button key={name} aria-pressed={name === tab} onClick={() => setTab(name)}>
-            <Icon size={17}/>{savedOnly && name === 'All jobs' ? 'All saved' : name}<span>{items.length}</span>
-          </button>)}
+          {tabs.slice(0, 2).map(tabButton)}
           <div className="stage-filter">
-            <button aria-pressed={tab === 'status'} onClick={() => setTab('status')}>
+            <button aria-pressed={tab === 'status'} onClick={() => selectTab('status')}>
               <CircleCheck size={17}/>{stage}<span>{matchingStage.length}</span>
             </button>
             <label className="picker" title="Filter by application status">
               <ChevronDown size={16}/>
               <select aria-label="Filter by application status" value={tab === 'status' ? stage : ''}
-                onChange={event => { setStage(event.target.value); setTab('status') }}>
+                onChange={event => { setStage(event.target.value); setTab('status'); pulse() }}>
                 <option value="" disabled>Application status</option>
                 {stages.map(value => <option key={value} value={value}>
                   {value} ({filtered.filter(job => job.status === value).length})
@@ -247,11 +263,12 @@ export default function App() {
               </select>
             </label>
           </div>
+          {tabButton(tabs[2])}
         </div>
         <div className="display-tools">
           <Picker icon={ArrowDownWideNarrow} label="Sort jobs" value={filters.sort} options={sortOptions}
-            onChange={sort => update({sort})} sort/>
-          <div className="view-toggle" role="group" aria-label="Job layout">
+            onChange={sort => { update({sort}); pulse() }} sort/>
+          <div className="view-toggle" data-active={view} role="group" aria-label="Job layout">
             <button aria-label="List view" title="List view" aria-pressed={view === 'list'}
               onClick={() => changeView('list')}><List size={18}/></button>
             <button aria-label="Grid view" title="Grid view" aria-pressed={view === 'grid'}
@@ -261,10 +278,10 @@ export default function App() {
       </div>
       {(active || savedOnly) && <div className="summary">
         <span>{results.length} {results.length === 1 ? 'result' : 'results'}</span>
-        {active && <button onClick={() => setFilters(emptyFilters)}>Clear filters <X size={15}/></button>}
+        {active && <button onClick={() => { setFilters(emptyFilters); pulse() }}>Clear filters <X size={15}/></button>}
         {savedOnly && <button onClick={() => reset(false)}>Show all jobs</button>}
       </div>}
-      <section className="results" data-view={view} aria-label="Job openings" aria-busy={busy}>
+      <section className="results" data-view={view} data-phase={phase} aria-label="Job openings" aria-busy={busy}>
         {error && <div className="error" role="alert">
           {synced ? 'Refresh failed. Showing the last successful sync.' : 'Couldn’t load jobs. Check your connection and sheet access.'}
           <button disabled={busy} onClick={refresh}>{busy ? 'Syncing…' : 'Retry'}</button>

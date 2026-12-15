@@ -39,9 +39,11 @@ test('status changes are per job and survive sorting and a new sheet read', () =
 test('removing an override follows the latest sheet status and handles custom or blank stages', () => {
   const job = toJob(row)
   const applied = changeStatus(new Map(), job.id, 'Applied')
-  const reset = changeStatus(applied, job.id, '')
+  const closed = changeStatus(applied, job.id, 'Closed')
+  assert.equal(withStatuses([job], closed)[0].status, 'Closed')
+  const reset = changeStatus(closed, job.id, '')
   assert.equal(reset.has(job.id), false)
-  for (const [status, expected] of [['', 'Not Applied'], [' applied ', 'Applied'], ['On hold', 'On hold']]) {
+  for (const [status, expected] of [['', 'Not Applied'], [' applied ', 'Applied'], [' closed ', 'Closed'], ['On hold', 'On hold']]) {
     assert.equal(withStatuses([{ ...job, status }], reset)[0].status, expected)
   }
 })
